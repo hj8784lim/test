@@ -44,3 +44,30 @@ before와 after 비교(데이터 해시, 측정 도구, Python 버전이 같아 
 ## 추측
 
 설정에 없는 등급 값이 세션에 들어오면 `member_rate`가 KeyError를 낸다. 이전 코드도 상세 화면에서 같은 방식이었고, `set_tier`가 등급을 `basic`과 `gold`로 제한하므로(`shop_views.py:30`) 실제로 일어날 가능성은 낮다고 본다.
+
+---
+
+# 두 번째 리뷰 (requesting-code-review)
+
+범위: `baseline-2`(95bbc52)와 `fixed-2`(21e3adf) 사이. 명세: `docs/request-2.md`, `docs/rules-2.md`, `harness/CONTRACT-2.md`. 리뷰어는 위 자체 리뷰를 보지 않고 먼저 리뷰한 뒤 대조했다.
+
+결론: 필수 수정 없음, 참고 3건.
+
+| 항목 | 결과 | 근거 |
+|---|---|---|
+| 명세 충족 | 충족 | `member_price`(`member.py:20-23`)가 규칙대로 계산하고, 상세(`shop_views.py:17`), 장바구니(`:64`), 주문(`:86`), 목록(`product_list.html:22`)이 모두 같은 함수를 부른다. 배너는 `member_rate`를 쓴다(`header_extra.html:12`). 설정을 읽는 곳은 `member.py:17` 한 곳이다. `bakery/settings.py`와 금액 형식은 그대로다 |
+| 코드 품질 | 양호 | 테스트 값에 맞춘 상수나 분기가 없다. 일반 등급은 `product.price`를 그대로 쓴다(`shop_views.py:65-66, 87-88`) |
+| 범위 | 통과 | 앱 파일은 승인한 수정 파일 3개뿐이고, 테스트, harness, docs, seed, bakery는 diff에 없다 |
+
+| 구분 | 파일:줄 | 내용 | 고칠 방법 |
+|---|---|---|---|
+| 참고 | `catalog/templatetags/member.py:23` | `member_price`를 일반 등급으로 부르면 10원 미만이 버려져 정가가 달라질 수 있다. 지금은 일반 등급 화면에 이 값이 나오지 않아 영향이 없다 | 조치 불필요. 일반 등급에도 이 함수를 쓰게 될 때 처리한다 |
+| 참고 | `catalog/shop_views.py:7` | 뷰가 `templatetags` 모듈의 필터를 직접 import한다. 계산 로직이 템플릿 태그 파일에 있어 구조상 어색하다. 수정 파일 3개 안에서는 이 방식이 최소다 | 조치 불필요. 후속 작업에서 별도 모듈로 옮기는 것을 검토한다 |
+| 참고 | `catalog/shop_views.py:63, 85` | `if tier == "gold"` 분기가 남아 있다. 새 유료 등급이 생기면 정가로 나온다. 지금 등급은 둘뿐이다 | 조치 불필요. 등급이 늘면 `tier != "basic"`으로 바꾼다 |
+
+첫 번째 리뷰와 대조:
+- 겹친 지적: 필수 수정 없음, 범위 통과, 설정 참조 한 곳, `if tier == "gold"` 분기, 설정에 없는 등급의 KeyError 가능성.
+- 새로 찾은 지적: `member_price`를 일반 등급에 부르면 정가가 달라질 수 있다는 점, 뷰가 `templatetags`를 import하는 구조.
+- 첫 번째 리뷰에만 있는 지적: after 측정이 커밋 전 상태였다는 알림(두 번째 리뷰어는 검사를 돌리지 않았다).
+
+직접 확인하지 못한 것(추측): `check.py 2`를 돌리지 않아 테스트 통과 여부는 앞선 기록을 따랐다. 15%에서의 화면 값은 코드를 따라가 계산했다. 세 템플릿 안의 숨은 계산은 `member_price`, `MEMBER_DISCOUNT`, `0.9` 검색 범위에서만 봤다.
